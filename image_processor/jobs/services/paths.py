@@ -2,6 +2,17 @@ from pathlib import Path
 
 from django.conf import settings
 
+JOB_DIRECTORIES = {
+    "panorama": {
+        "original": "panorama/original",
+        "target": "panorama",
+    },
+    "iiif": {
+        "original": "image/original",
+        "target": "image/iiif",
+    },
+}
+
 
 class InvalidJobPath(ValueError):
     """Raised for invalid or unauthorized job paths."""
@@ -13,11 +24,13 @@ def resolve_job_paths(job):
 
     Expected directory structure:
     <project>/
-    ├── original/
-    |   ├── panorama/
-    |   └── iiif/
-    ├── panorama/
-    └── iiif/
+    └── upload/
+        ├── panorama/
+        |    ├─ original/
+        |    └── panorama-uuid/
+        └── image/
+             ├─ original/
+             └── iiif/
 
     Returns:
         tuple[Path, Path]: Resolved source and destination paths.
@@ -46,13 +59,36 @@ def resolve_job_paths(job):
     if not root.is_dir():
         raise InvalidJobPath("Project storage root is not a directory")
 
+    directories = JOB_DIRECTORIES[job.job_type]
     original = Path(job.original)
-    original_root = (root / "original" / job.job_type).resolve()
+    original_root = (root / directories["original"]).resolve()
     original_path = (root / original).resolve()
 
     target = Path(job.target)
-    target_root = (root / job.job_type).resolve()
+    target_root = (root / directories["target"]).resolve()
     target_path = (root / target).resolve()
+
+    if job.job_type == "panorama":
+        if target_path == target_root:
+            raise InvalidJobPath(
+                "Panorama target must be a subdirectory"
+            )
+
+        if target_path.exists() and not target_path.is_dir():
+            raise InvalidJobPath(
+                "Panorama target must be a directory"
+            )
+
+    elif job.job_type == "iiif":
+        if target_path.suffix.lower() not in (".tif", ".tiff"):
+            raise InvalidJobPath(
+                "IIIF target must be a TIFF file"
+            )
+
+        if target_path.exists():
+            raise InvalidJobPath(
+                "IIIF target already exists"
+            )
 
     # validate relative paths
     for path in (original, target):
@@ -63,18 +99,9 @@ def resolve_job_paths(job):
 
     if not original_path.is_relative_to(original_root):
         raise InvalidJobPath("Original must be inside "
-                             "original/{job.job_type}/ folder.")
-
-    if not target_path.is_relative_to(target_root):
-        raise InvalidJobPath("Target must be inside {job.job_type}/ "
-                             "folder.")
+                             "{directories['original']}/ folder.")
 
     if not original_path.is_file():
         raise InvalidJobPath("Original image does not exist")
-
-    if not target_path.is_relative_to(root):
-        raise InvalidJobPath("Target outside project storage")
-    if target_path.exists() and not target_path.is_dir():
-        raise InvalidJobPath("Target must be a directory")
 
     return original_path, target_path

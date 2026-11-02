@@ -9,24 +9,25 @@ The service uses PostgreSQL to manage a job queue and background workers that ex
 The service expects the following folder structure in a shared volume of the involved django applications where `upload` is usually the media storage of the django instance:
 ```bash
 <project1>/
-├── upload/
-│   └── digicure-viewer/
-|       ├── original/
-│       |   ├── panorama/
-│       │   │   └── panorama-uuid.jpg
-│       |   └── iiif/
-│       │   │   └── image-uuid.jpg
-|       ├── panorama/
-|       |   └── panorama-uuid/
-│       |       ├── config.json
-│       |       ├── 1/
-│       |       ├── 2/
-│       |       └── fallback/
-|       └── iiif/
-|           └── image-uuid.tif
+└── upload/  # MEDIA_ROOT project1
+    ├── image/
+    │   ├── original/
+    │   │   └── image-uuid.jpg
+    │   └── iiif/
+    │       └── image-uuid.tif
+    │
+    └── panorama/
+        ├── original/
+        │   └── panorama-uuid.jpg
+        └── panorama-uuid/
+            ├── config.json
+            ├── 1/
+            ├── 2/
+            └── fallback/
+
 <project2>/
-├── upload/
-│   └── ...
+└── upload/  # MEDIA_ROOT project2
+    └── ...
 ```
 
 ## Installation & Configuration
