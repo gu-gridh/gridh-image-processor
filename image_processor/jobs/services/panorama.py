@@ -43,6 +43,10 @@ def generate_panorama(job):
             f"{staging}:/output",
             # choose correct image
             settings.PANORAMA_CONTAINER_IMAGE,
+            "--tilesize",
+            f"{settings.PANORAMA_TILE_SIZE}",
+            "--cubesize",
+            f"{settings.PANORAMA_CUBE_SIZE}",
             "--output",
             "/output/generated",
             f"/input/{original.name}",
